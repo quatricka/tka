@@ -17,9 +17,20 @@ label.opt input{margin-top:5px}.stm{border-top:1px solid var(--line);padding:10p
 .ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600}
 .nav button{width:44px;padding:0}.nav .done{background:var(--pri);color:var(--pri-ink)}.nav .flag{border:3px solid var(--warn)}.nav .cur{outline:3px solid var(--ink)}
 .score{font-size:3rem;font-weight:700;margin:0}
+.gbr{display:block;width:100%;max-width:340px;margin:8px auto}.tb{border-collapse:collapse;margin:8px 0;width:100%;font-size:.9rem}.tb th,.tb td{border:1px solid var(--line);padding:6px;text-align:center}.tb th{background:#6c5ce722}
+.hero{background:linear-gradient(135deg,#6c5ce7,#e84393);color:#fff;border:0}.hero button{color:#fff;background:transparent;border-color:#fff}.stat{text-align:right;font-weight:600}
+.maskot{font-size:3rem;display:inline-block;animation:goyang 2.5s ease-in-out infinite}
+.peta{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}.pulau{font-size:1rem;padding:14px 4px;border-radius:20px;border-width:2px}
+.hud{display:flex;justify-content:space-between;font-size:1.3rem}.card{animation:muncul .25s ease-out}.mapel0{border-top:6px solid #0984e3}.mapel1{border-top:6px solid #e17055}
+label.opt:has(input:checked){border-color:var(--pri);background:#6c5ce722}
+.kf{position:fixed;top:-30px;font-style:normal;pointer-events:none;animation:jatuh 1.6s linear forwards}
+@keyframes jatuh{to{transform:translateY(105vh) rotate(360deg)}}@keyframes goyang{50%{transform:rotate(8deg) translateY(-4px)}}@keyframes muncul{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.kf{display:none}}
 </style></head><body><main id="app"></main>
 <script src="soal.js"></script>
 <script src="variasi.js"></script>
+<script src="cerita.js"></script>
+<script src="seru.js"></script>
 <script>
 const app=document.getElementById('app');
 const MENIT=20;               // durasi simulasi, ubah sesuai ketentuan
@@ -44,14 +55,16 @@ function dash(){stop();X=null;const j=S.jenjang,h=load('tka_riwayat',[]).filter(
  // kompetensi lemah dari hasil terakhir tiap mapel
  const lemah=[];Object.keys(BANK[j]).forEach(m=>{const r=h.find(r=>r.m===m);if(r)Object.entries(r.komp).forEach(([k,[b,n]])=>{if(b/n<.75)lemah.push(`${m}: ${k} (${b}/${n})`)})});
  view(`<div class="row sp"><h1>Jenjang ${j}</h1><button id="ganti">Ganti jenjang</button></div>
+ ${panel()}
  ${sim&&sim.j===j?`<div class="card"><b>Simulasi ${esc(sim.m)} belum selesai.</b><p><button class="p" id="lanjut">Lanjutkan</button></p></div>`:''}
- ${Object.keys(BANK[j]).map(m=>`<div class="card"><h2>${m}</h2><div class="row">
+ ${Object.keys(BANK[j]).map((m,n)=>`<div class="card mapel${n}"><h2>${['🔢','📚'][n]} ${m}</h2><div class="row">
+   <button class="p" data-a="level" data-m="${m}">🗺️ Petualangan</button>
    <button data-a="materi" data-m="${m}">Materi</button>${m==='Matematika'?`<button data-a="variasi" data-m="${m}">Variasi soal</button>`:''}<button data-a="latihan" data-m="${m}">Latihan</button>
    <button class="p" data-a="sim" data-m="${m}">Simulasi ${MENIT} menit</button></div></div>`).join('')}
  ${lemah.length?`<div class="card"><h2>Perlu dipelajari lagi</h2><ul>${lemah.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
  <div class="card"><h2>Riwayat</h2>${h.length?h.slice(0,8).map(r=>`<div>${esc(r.tgl)} · ${esc(r.m)} · <b>${r.skor}</b> (${r.kat})</div>`).join(''):'<span class="mute">Belum ada simulasi.</span>'}</div>`);
- on('#ganti',home);on('#lanjut',()=>{X=sim;S.mapel=X.m;jalankan()});
- on('[data-a]',b=>{S.mapel=b.dataset.m;({materi,variasi,latihan:pilihLatihan,sim:mulaiSim})[b.dataset.a]()});
+ on('#ganti',home);on('#suara',()=>{const g=G();g.suara=!g.suara;simpanG(g);dash()});on('#lanjut',()=>{X=sim;S.mapel=X.m;jalankan()});
+ on('[data-a]',b=>{S.mapel=b.dataset.m;({level,materi,variasi,latihan:pilihLatihan,sim:mulaiSim})[b.dataset.a]()});
 }
 
 function variasi(){X={latihan:true,variasi:true,q:kocok(GEN[S.jenjang]).map(f=>f()),i:0,ans:{},cek:{}};soal()}
@@ -92,16 +105,16 @@ function form(q,a,n,kunci){const d=kunci?'disabled':'';
 }
 function kunciTeks(q){if(q.t==='kat')return q.a.map((v,i)=>`${i+1}. ${v?'Benar':'Salah'}`).join(', ');
  return [].concat(q.a).map(i=>q.o[i]).join('; ');}
-const isiSoal=q=>`${q.s?`<p class="text">${esc(q.s)}</p>`:''}<p><b>${esc(q.q)}</b></p>`;
+const isiSoal=q=>`${q.s?`<p class="text">${esc(q.s)}</p>`:''}${q.g||''}<p><b>${esc(q.q)}</b></p>`;
 const bahas=(q,a)=>`<p class="${benar(q,a)?'ok':'no'}">${benar(q,a)?'✓ Benar':terjawab(q,a)?'✗ Belum tepat':'✗ Tidak dijawab lengkap'}</p><p>Kunci: ${esc(kunciTeks(q))}</p><p class="mute">${esc(q.p)}</p>${q.r||TIPS[q.k]?`<p class="text"><b>Cara cepat:</b> ${esc(q.r||TIPS[q.k])}</p>`:''}`;
 
 function soal(){const list=daftar(),i=X.i,q=list[i],a=X.ans[i],cek=X.latihan&&X.cek[i];
  view(`<div class="row sp"><button id="back">← Keluar</button>${X.latihan?'':'<b>⏱ <span id="jam"></span></b>'}</div>
  <p class="mute">Soal ${i+1} dari ${list.length} · ${esc(q.k)}</p>
- <div class="card">${isiSoal(q)}<div id="form">${form(q,a,i,cek)}</div>${cek?bahas(q,a):''}</div>
+ ${hud()}<div class="card">${isiSoal(q)}<div id="form">${form(q,a,i,cek)}</div>${cek?bahas(q,a):''}${tombolAkhir()}</div>
  <div class="row sp"><button id="prev" ${i?'':'disabled'}>Sebelumnya</button>
  ${X.latihan?(cek?'':'<button class="p" id="cek">Cek jawaban</button>'):`<button id="flag">${X.flag[i]?'Hapus tanda':'Ragu-ragu'}</button>`}
- <button id="next" ${i<list.length-1?'':'disabled'}>Berikutnya</button></div>
+ <button id="next" ${i<list.length-1&&!(X.game&&(!cek||!X.game.nyawa))?'':'disabled'}>Berikutnya</button></div>
  ${X.variasi&&i===list.length-1?'<p><button class="p" id="baru">Buat soal baru</button></p>':''}
  ${X.latihan?'':`<div class="card"><div class="row nav">${list.map((s,n)=>`<button data-n="${n}" class="${terjawab(s,X.ans[n])?'done':''} ${X.flag[n]?'flag':''} ${n===i?'cur':''}">${n+1}</button>`).join('')}</div><p><button class="p" id="kumpul">Selesai dan nilai</button></p></div>`}`);
  if(!X.latihan)tick();
@@ -112,10 +125,10 @@ function soal(){const list=daftar(),i=X.i,q=list[i],a=X.ans[i],cek=X.latihan&&X.
   if(!X.latihan){save('tka_simulasi',X);
    const b=app.querySelector(`[data-n="${i}"]`);b.classList.toggle('done',terjawab(q,X.ans[i]))}
  });
- on('#back',()=>dash());on('#baru',variasi);on('#prev',()=>{X.i--;soal()});on('#next',()=>{X.i++;soal()});
+ on('#back',()=>X.game?level():dash());on('#baru',variasi);on('#prev',()=>{X.i--;soal()});on('#next',()=>{X.i++;soal()});
  on('[data-n]',b=>{X.i=+b.dataset.n;soal()});
  on('#flag',()=>{X.flag[i]=!X.flag[i];save('tka_simulasi',X);soal()});
- on('#cek',()=>{if(!terjawab(q,X.ans[i]))return alert('Lengkapi jawaban dulu.');X.cek[i]=true;soal()});
+ on('#cek',()=>{if(!terjawab(q,X.ans[i]))return alert('Lengkapi jawaban dulu.');X.cek[i]=true;onCek(benar(q,X.ans[i]));soal()});ikatAkhir();
  on('#kumpul',()=>{const kosong=list.filter((s,n)=>!terjawab(s,X.ans[n])).length;
   if(!kosong||confirm(`${kosong} soal belum dijawab lengkap. Tetap selesai?`))selesai()});
 }
