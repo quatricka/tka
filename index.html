@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latihan TKA SD dan SMP</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#17213a;--mute:#5b6680;--line:#d9dfeb;--pri:#2447c6;--pri-ink:#fff;--ok:#14713f;--no:#b3261e;--warn:#f4b400}
+@media(prefers-color-scheme:dark){:root{--bg:#10141f;--card:#1a2030;--ink:#e8ecf6;--mute:#9fa9c2;--line:#323b52;--pri:#8ea6ff;--pri-ink:#0d1533;--ok:#69d69a;--no:#ff9b92}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:1.45rem;margin:.3em 0}h2{font-size:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+button{font:inherit;border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.p{background:var(--pri);color:var(--pri-ink)}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.sp{justify-content:space-between}
+.mute{color:var(--mute);font-size:.9rem}.text{border-left:4px solid var(--pri);padding-left:12px}
+label.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+label.opt input{margin-top:5px}.stm{border-top:1px solid var(--line);padding:10px 0}.stm label{margin-right:18px}
+.ok{color:var(--ok);font-weight:600}.no{color:var(--no);font-weight:600}
+.nav button{width:44px;padding:0}.nav .done{background:var(--pri);color:var(--pri-ink)}.nav .flag{border:3px solid var(--warn)}.nav .cur{outline:3px solid var(--ink)}
+.score{font-size:3rem;font-weight:700;margin:0}
+</style></head><body><main id="app"></main>
+<script src="soal.js"></script>
+<script>
+const app=document.getElementById('app');
+const MENIT=20;               // durasi simulasi, ubah sesuai ketentuan
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={jenjang:load('tka_jenjang',null),mapel:null},X=null,timer=null;
+
+function view(h){app.innerHTML=h;window.scrollTo(0,0)}
+function on(sel,fn){app.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el))}
+function stop(){clearInterval(timer);timer=null}
+
+function home(){stop();X=null;
+ view(`<h1>Latihan TKA</h1><p class="mute">Matematika dan Bahasa Indonesia</p>
+ <div class="card"><h2>Pilih jenjang</h2><div class="row">${Object.keys(BANK).map(j=>`<button class="p" data-j="${j}">${j}</button>`).join('')}</div></div>
+ <p class="mute">Soal latihan buatan sendiri, bukan soal resmi. Skor hanya perkiraan kemampuan. Riwayat tersimpan di peramban ini saja.</p>`);
+ on('[data-j]',b=>{S.jenjang=b.dataset.j;save('tka_jenjang',S.jenjang);dash()});
+}
+
+function dash(){stop();X=null;const j=S.jenjang,h=load('tka_riwayat',[]).filter(r=>r.j===j);
+ const sim=load('tka_simulasi',null);
+ // kompetensi lemah dari hasil terakhir tiap mapel
+ const lemah=[];Object.keys(BANK[j]).forEach(m=>{const r=h.find(r=>r.m===m);if(r)Object.entries(r.komp).forEach(([k,[b,n]])=>{if(b/n<.75)lemah.push(`${m}: ${k} (${b}/${n})`)})});
+ view(`<div class="row sp"><h1>Jenjang ${j}</h1><button id="ganti">Ganti jenjang</button></div>
+ ${sim&&sim.j===j?`<div class="card"><b>Simulasi ${esc(sim.m)} belum selesai.</b><p><button class="p" id="lanjut">Lanjutkan</button></p></div>`:''}
+ ${Object.keys(BANK[j]).map(m=>`<div class="card"><h2>${m}</h2><div class="row">
+   <button data-a="materi" data-m="${m}">Materi</button><button data-a="latihan" data-m="${m}">Latihan</button>
+   <button class="p" data-a="sim" data-m="${m}">Simulasi ${MENIT} menit</button></div></div>`).join('')}
+ ${lemah.length?`<div class="card"><h2>Perlu dipelajari lagi</h2><ul>${lemah.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+ <div class="card"><h2>Riwayat</h2>${h.length?h.slice(0,8).map(r=>`<div>${esc(r.tgl)} · ${esc(r.m)} · <b>${r.skor}</b> (${r.kat})</div>`).join(''):'<span class="mute">Belum ada simulasi.</span>'}</div>`);
+ on('#ganti',home);on('#lanjut',()=>{X=sim;S.mapel=X.m;jalankan()});
+ on('[data-a]',b=>{S.mapel=b.dataset.m;({materi,latihan:pilihLatihan,sim:mulaiSim})[b.dataset.a]()});
+}
+
+function materi(){const d=BANK[S.jenjang][S.mapel];
+ view(`<button id="back">← Kembali</button><h1>Materi ${S.mapel}</h1>${d.materi.map(([t,i,c])=>`<div class="card"><h2>${esc(t)}</h2><p>${esc(i)}</p><p class="text">${esc(c)}</p></div>`).join('')}`);
+ on('#back',dash);
+}
+
+function pilihLatihan(){const q=BANK[S.jenjang][S.mapel].soal,ks=[...new Set(q.map(x=>x.k))];
+ view(`<button id="back">← Kembali</button><h1>Latihan ${S.mapel}</h1><div class="card"><div class="row">
+ <button class="p" data-k="">Semua</button>${ks.map(k=>`<button data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`);
+ on('#back',dash);
+ on('[data-k]',b=>{X={latihan:true,q:q.filter(x=>!b.dataset.k||x.k===b.dataset.k),i:0,ans:{},cek:{}};soal()});
+}
+
+function mulaiSim(){
+ if(load('tka_simulasi',null)&&!confirm('Simulasi yang belum selesai akan dihapus. Mulai baru?'))return;
+ X={j:S.jenjang,m:S.mapel,i:0,ans:{},flag:{},end:Date.now()+MENIT*60000};save('tka_simulasi',X);jalankan();
+}
+function jalankan(){stop();timer=setInterval(tick,500);soal();tick()}
+function tick(){if(!X||X.latihan)return stop();const s=Math.max(0,Math.round((X.end-Date.now())/1000));
+ const el=document.getElementById('jam');if(el)el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+ if(!s)selesai();}
+const daftar=()=>X.latihan?X.q:BANK[X.j][X.m].soal;
+
+const terjawab=(q,a)=>q.t==='pg'?a!==undefined:q.t==='mc'?!!a&&a.length>0:!!a&&q.o.every((_,i)=>a[i]!==undefined);
+function benar(q,a){if(!terjawab(q,a))return false;
+ if(q.t==='pg')return a===q.a;
+ if(q.t==='mc')return a.length===q.a.length&&q.a.every(i=>a.includes(i));
+ return q.a.every((v,i)=>a[i]===v);}
+
+function form(q,a,n,kunci){const d=kunci?'disabled':'';
+ if(q.t==='kat')return q.o.map((o,i)=>`<div class="stm">${esc(o)}<div>${[true,false].map(v=>`<label><input type="radio" name="s${n}_${i}" data-i="${i}" value="${v}" ${a&&a[i]===v?'checked':''} ${d}> ${v?'Benar':'Salah'}</label>`).join('')}</div></div>`).join('');
+ return (q.t==='mc'?'<p class="mute">Jawaban benar bisa lebih dari satu.</p>':'')+q.o.map((o,i)=>`<label class="opt"><input type="${q.t==='pg'?'radio':'checkbox'}" name="o${n}" value="${i}" ${(q.t==='pg'?a===i:a&&a.includes(i))?'checked':''} ${d}><span>${esc(o)}</span></label>`).join('');
+}
+function kunciTeks(q){if(q.t==='kat')return q.a.map((v,i)=>`${i+1}. ${v?'Benar':'Salah'}`).join(', ');
+ return [].concat(q.a).map(i=>q.o[i]).join('; ');}
+const isiSoal=q=>`${q.s?`<p class="text">${esc(q.s)}</p>`:''}<p><b>${esc(q.q)}</b></p>`;
+const bahas=(q,a)=>`<p class="${benar(q,a)?'ok':'no'}">${benar(q,a)?'✓ Benar':terjawab(q,a)?'✗ Belum tepat':'✗ Tidak dijawab lengkap'}</p><p>Kunci: ${esc(kunciTeks(q))}</p><p class="mute">${esc(q.p)}</p>`;
+
+function soal(){const list=daftar(),i=X.i,q=list[i],a=X.ans[i],cek=X.latihan&&X.cek[i];
+ view(`<div class="row sp"><button id="back">← Keluar</button>${X.latihan?'':'<b>⏱ <span id="jam"></span></b>'}</div>
+ <p class="mute">Soal ${i+1} dari ${list.length} · ${esc(q.k)}</p>
+ <div class="card">${isiSoal(q)}<div id="form">${form(q,a,i,cek)}</div>${cek?bahas(q,a):''}</div>
+ <div class="row sp"><button id="prev" ${i?'':'disabled'}>Sebelumnya</button>
+ ${X.latihan?(cek?'':'<button class="p" id="cek">Cek jawaban</button>'):`<button id="flag">${X.flag[i]?'Hapus tanda':'Ragu-ragu'}</button>`}
+ <button id="next" ${i<list.length-1?'':'disabled'}>Berikutnya</button></div>
+ ${X.latihan?'':`<div class="card"><div class="row nav">${list.map((s,n)=>`<button data-n="${n}" class="${terjawab(s,X.ans[n])?'done':''} ${X.flag[n]?'flag':''} ${n===i?'cur':''}">${n+1}</button>`).join('')}</div><p><button class="p" id="kumpul">Selesai dan nilai</button></p></div>`}`);
+ if(!X.latihan)tick();
+ app.querySelectorAll('#form input').forEach(el=>el.onchange=()=>{
+  if(q.t==='pg')X.ans[i]=+el.value;
+  else if(q.t==='mc')X.ans[i]=[...app.querySelectorAll('#form input:checked')].map(e=>+e.value);
+  else{X.ans[i]=X.ans[i]||{};X.ans[i][el.dataset.i]=el.value==='true'}
+  if(!X.latihan){save('tka_simulasi',X);
+   const b=app.querySelector(`[data-n="${i}"]`);b.classList.toggle('done',terjawab(q,X.ans[i]))}
+ });
+ on('#back',()=>dash());on('#prev',()=>{X.i--;soal()});on('#next',()=>{X.i++;soal()});
+ on('[data-n]',b=>{X.i=+b.dataset.n;soal()});
+ on('#flag',()=>{X.flag[i]=!X.flag[i];save('tka_simulasi',X);soal()});
+ on('#cek',()=>{if(!terjawab(q,X.ans[i]))return alert('Lengkapi jawaban dulu.');X.cek[i]=true;soal()});
+ on('#kumpul',()=>{const kosong=list.filter((s,n)=>!terjawab(s,X.ans[n])).length;
+  if(!kosong||confirm(`${kosong} soal belum dijawab lengkap. Tetap selesai?`))selesai()});
+}
+
+function selesai(){stop();const list=daftar(),x=X,komp={};let b=0;
+ list.forEach((q,i)=>{const ok=benar(q,x.ans[i]);b+=ok;komp[q.k]=komp[q.k]||[0,0];komp[q.k][0]+=ok;komp[q.k][1]++});
+ const skor=Math.round(b/list.length*100),kategori=skor>=75?'Baik':skor>=50?'Memadai':'Kurang';
+ const h=load('tka_riwayat',[]);h.unshift({j:x.j,m:x.m,skor,kat:kategori,komp,tgl:new Date().toLocaleDateString('id-ID')});
+ save('tka_riwayat',h.slice(0,50));save('tka_simulasi',null);X=null;
+ view(`<h1>Hasil ${esc(x.m)}</h1><div class="card"><p class="score">${skor}</p><p><b>${kategori}</b> · ${b} dari ${list.length} soal tepat</p><p class="mute">Skor latihan, bukan skor resmi TKA.</p></div>
+ <div class="card"><h2>Per kompetensi</h2>${Object.entries(komp).map(([k,[c,n]])=>`<div>${esc(k)}: ${c}/${n}</div>`).join('')}</div>
+ <button class="p" id="back">Kembali ke beranda</button><h2>Pembahasan</h2>
+ ${list.map((q,i)=>`<div class="card"><p class="mute">Soal ${i+1}</p>${isiSoal(q)}${form(q,x.ans[i],i,true)}${bahas(q,x.ans[i])}</div>`).join('')}`);
+ on('#back',dash);
+}
+S.jenjang&&BANK[S.jenjang]?dash():home();
+</script></body></html>
