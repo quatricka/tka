@@ -26,11 +26,14 @@ label.opt:has(input:checked){border-color:var(--pri);background:#6c5ce722}
 .kf{position:fixed;top:-30px;font-style:normal;pointer-events:none;animation:jatuh 1.6s linear forwards}
 @keyframes jatuh{to{transform:translateY(105vh) rotate(360deg)}}@keyframes goyang{50%{transform:rotate(8deg) translateY(-4px)}}@keyframes muncul{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.kf{display:none}}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6c5ce7,#e84393)}input:not([type]){font:inherit;padding:10px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+@media print{button{display:none}.card{animation:none}}
 </style></head><body><main id="app"></main>
 <script src="soal.js"></script>
 <script src="variasi.js"></script>
 <script src="cerita.js"></script>
 <script src="seru.js"></script>
+<script src="tambahan.js"></script>
 <script>
 const app=document.getElementById('app');
 const MENIT=20;               // durasi simulasi, ubah sesuai ketentuan
@@ -144,5 +147,5 @@ function selesai(){stop();const list=daftar(),x=X,komp={};let b=0;
  ${list.map((q,i)=>`<div class="card"><p class="mute">Soal ${i+1}</p>${isiSoal(q)}${form(q,x.ans[i],i,true)}${bahas(q,x.ans[i])}</div>`).join('')}`);
  on('#back',dash);
 }
-S.jenjang&&BANK[S.jenjang]?dash():home();
-</script></body></html>
+</script>
+<script src="belajar.js"></script></body></html>
